@@ -1,0 +1,95 @@
+import numpy as np
+from sklearn.neural_network import MLPClassifier
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import accuracy_score
+from sklearn.model_selection import train_test_split
+
+# --- 1) Manually created dataset ------
+# Each row: [Height (cm), Weight (kg)]
+# Labels: 0 = Small, 1 = Medium, 2 = Large
+X = np.array([
+    [150, 48],  # Small
+    [152, 50],  # Small
+    [154, 52],  # Small
+    [155, 53],  # Small
+    [156, 55],  # Small
+    [158, 58],  # Small-Medium borderline
+    [160, 59],  # Medium
+    [162, 61],  # Medium
+    [164, 63],  # Medium
+    [165, 65],  # Medium
+    [167, 67],  # Medium
+    [168, 69],  # Medium
+    [170, 70],  # Medium
+    [172, 72],  # Large-Medium borderline
+    [174, 74],  # Large
+    [175, 76],  # Large
+    [177, 78],  # Large
+    [178, 80],  # Large
+    [179, 82],  # Large
+    [181, 84],  # Large
+    [183, 86],  # Large
+    [185, 90],  # Large
+    [186, 92],  # Large
+    [188, 95],  # Large
+])
+
+y = np.array([
+    0, 0, 0, 0, 0,  # Small
+    0,              # borderline small-medium
+    1, 1, 1, 1, 1, 1, 1,  # Medium
+    2,              # borderline medium-large
+    2, 2, 2, 2, 2, 2, 2, 2, 2, 2  # Large
+])
+
+# Map labels to text
+label_map = {0: "Small", 1: "Medium", 2: "Large"}
+
+# --- 2) Split dataset into training (70%) and validation (30%) ---
+X_train, X_val, y_train, y_val = train_test_split(
+    X, y, test_size=0.3, random_state=42, stratify=y
+)
+
+# --- 3) Show validation samples ---
+print("\nValidation Samples (Actual labels):")
+for features, label in zip(X_val, y_val):
+    print(f"Height: {features[0]} cm, Weight: {features[1]} kg -> Actual: {label_map[label]}")
+
+# --- 4) Build and train the model ---
+model = make_pipeline(
+    StandardScaler(),
+    MLPClassifier(hidden_layer_sizes=(5,), max_iter=1000, random_state=42)
+)
+model.fit(X_train, y_train)
+
+# --- 5) Validation accuracy ---
+y_val_pred = model.predict(X_val)
+val_accuracy = accuracy_score(y_val, y_val_pred)
+print(f"\nValidation Accuracy: {val_accuracy * 100:.2f}%")
+
+# --- 6) Test set (completely unseen samples) ---
+X_test = np.array([
+    [159, 57],  # Small-Medium borderline
+    [166, 66],  # Medium
+    [173, 73],  # Medium-Large borderline
+    [182, 85],  # Large
+    [154, 51],  # Small
+])
+y_test = np.array([0, 1, 1, 2, 0])
+
+y_test_pred = model.predict(X_test)
+test_accuracy = accuracy_score(y_test, y_test_pred)
+print(f"Testing Accuracy: {test_accuracy * 100:.2f}%")
+
+# --- 7) Predict new custom samples ---
+new_samples = np.array([
+    [167, 68],  # Medium
+    [155, 52],  # Small
+])
+predicted_numeric = model.predict(new_samples)
+predicted_labels = [label_map[num] for num in predicted_numeric]
+
+print("\nPredictions for new samples:")
+for sample, label in zip(new_samples, predicted_labels):
+    print(f"Height: {sample[0]} cm, Weight: {sample[1]} kg -> Predicted: {label}")
